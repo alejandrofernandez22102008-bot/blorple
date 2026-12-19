@@ -156,3 +156,18 @@ References:
 - https://huggingface.co/litert-community/PP-OCRv6-Small-LiteRT/blob/ce3822e060428a902434ca0ee7322fbbeaf2180d/INTEGRATION.md
 - https://huggingface.co/litert-community/PP-OCRv6-Small-LiteRT/blob/ce3822e060428a902434ca0ee7322fbbeaf2180d/THIRD_PARTY_NOTICES.md
 - https://developers.google.com/edge/litert/android
+
+
+## Reproducible artifact and host-CPU verification workflow
+
+Added `.github/workflows/ppocrv6-cpu-verification.yml` on the feature branch. It is manually triggered only and:
+1. Downloads the Hugging Face repository at immutable revision `ce3822e060428a902434ca0ee7322fbbeaf2180d`.
+2. Recomputes SHA-256 for the four FP32 TFLite files and `characters.json`, and checks published byte sizes where pinned.
+3. Checks that the vocabulary JSON contains 18,710 entries.
+4. Installs the publisher's locked Python requirements and runs the complete supplied OCR fixture pipeline using explicit host CPU inference.
+
+This workflow is a reproducible **host CPU/artifact gate**, not an Android build or Redmi A3x test. It has been committed but has not yet been dispatched; no pass/fail result exists. The workflow does not copy model files into AURA, does not enable model import, and does not alter ML Kit.
+
+Commit: `ab4f0bbcabb86a68dbfb8b1567800a8762887c1f`.
+
+Next gate after the workflow passes: build a minimal Android CPU-only CompiledModel probe against the actual AURA Gradle/AGP/Kotlin toolchain, then test on a physical Android device. Do not infer device performance from the host CPU run.
