@@ -127,3 +127,32 @@ References:
 - https://huggingface.co/litert-community/PP-OCRv6-Small-LiteRT
 - https://huggingface.co/litert-community/PP-OCRv6-Small-LiteRT/commit/ce3822e060428a902434ca0ee7322fbbeaf2180d
 - https://huggingface.co/litert-community/PP-OCRv6-Small-LiteRT/blob/main/INTEGRATION.md
+
+
+## Runtime compatibility and artifact-verification update
+
+The pinned Hugging Face integration document was inspected at commit `ce3822e060428a902434ca0ee7322fbbeaf2180d`.
+
+- The published Android example uses `com.google.ai.edge.litert:litert:2.2.0` and the `CompiledModel` API. Its documented test app used minSdk 26, compileSdk 35, Java/JVM 17 and arm64-v8a. The example explicitly selects GPU FP32; it is not an Android CPU-only recipe.
+- The same document includes CPU execution examples using LiteRT CompiledModel on a host, and reports CPU parity. That does not establish CPU runtime performance or compatibility on the Redmi A3x.
+- Google's current Android support table identifies LiteRT 2.2.0 as CompiledModel-capable with minSdk 23, and classic Interpreter 1.4.2 with minSdk 21. Google's current guide recommends CompiledModel for modern development and retains Interpreter for backward compatibility. AURA's effective minSdk is inherited from Flutter and has not yet been resolved from a CI build.
+- AURA's current Android module uses AGP 8.9.1, Kotlin Android plugin 2.1.0 and Java/Kotlin JVM target 8. These differ from the published example's Kotlin 2.2.10 / JVM 17 setup. Dependency resolution, bytecode compatibility, native ABI packaging and runtime API compatibility must be tested in CI before selection.
+- LiteRT 2.2.0 is the model publisher's documented Android integration version, while Google's newer Android guide now lists 2.4.1 as current. Do not silently upgrade the example to 2.4.1: first compile a minimal compatibility probe against the actual AURA toolchain and verify the model operators on CPU.
+
+### Important limitation: hashes are published, not yet recomputed locally
+
+The five SHA-256 values and tensor dimensions currently recorded above come from the pinned Hugging Face source code and integration documentation. The binary model files could not be downloaded into the current working environment, so AURA has **not** independently recomputed their SHA-256 values or inspected the FlatBuffer tensors from the actual bytes. Treat them as publisher-declared trusted-candidate digests, not locally verified artifacts. No model file has been committed to the repository.
+
+The model card and third-party notices declare Apache-2.0 for the converted graphs and trace the source weights to pinned PaddlePaddle model revisions, also declared Apache-2.0. Preserve the model/runtime notices and the PyTorch BSD-3-Clause notice for the resize helper if adapted. This provenance is documented by the publisher; AURA has not independently reproduced the conversion.
+
+### Current decision
+
+- Keep model import disabled and ML Kit intact.
+- Do not port OneBox's OpenCV preprocessing as-is: the independent release requires a specific byte-exact uint8 bilinear resize, and reports that ordinary OpenCV resize is not interchangeable.
+- Prefer a small CPU-only CompiledModel compatibility prototype over the classic Interpreter 1.4.x path, but only after checking actual model files and compiling against AURA's toolchain.
+- Next gate: obtain the exact pinned binary artifacts in a build environment, verify all SHA-256 digests and tensor metadata from bytes, then build a minimal CPU-only Android instrumentation test. No production OCR integration is authorized by this audit alone.
+
+References:
+- https://huggingface.co/litert-community/PP-OCRv6-Small-LiteRT/blob/ce3822e060428a902434ca0ee7322fbbeaf2180d/INTEGRATION.md
+- https://huggingface.co/litert-community/PP-OCRv6-Small-LiteRT/blob/ce3822e060428a902434ca0ee7322fbbeaf2180d/THIRD_PARTY_NOTICES.md
+- https://developers.google.com/edge/litert/android
