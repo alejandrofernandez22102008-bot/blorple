@@ -45,3 +45,22 @@ Add an offline, CPU-first OCR backend while preserving the existing Android PDF 
 ## Safety against premature activation
 
 Do not remove ML Kit, package model weights, enable model import, or claim PP-OCRv6 support until the verification items above are closed.
+
+## Source audit update — OneBox reference implementation
+
+Reference inspected at OneBox commit `e86d2fea4557023ff9b96745dfa235762711d3a5`:
+
+- The FOSS engine source is explicitly Apache-2.0 licensed.
+- Its FOSS implementation imports the classic TensorFlow Lite Interpreter API (`org.tensorflow.lite.Interpreter`), not the newer LiteRT CompiledModel API. The module declares the classic LiteRT 1.4.2 dependency line for that flavor.
+- OpenCV is pinned to 5.1.0 in that upstream version catalog.
+- The OCR pipeline uses a 640×640 detector, recognition height 48, and 320/640/960 width buckets; it also contains optional orientation correction.
+- The upstream model-store implementation downloads a ZIP and accepts a nullable checksum from remote configuration. AURA will not copy that trust model: AURA requires a pinned, non-null trusted digest before installation, with no remote override.
+- The upstream repository README currently describes the OCR runtime as ONNX Runtime in one section, while the inspected FOSS engine source imports TensorFlow Lite. Treat the executable source and module dependency declarations as authoritative for this audited variant; verify the exact upstream commit and artifact before porting.
+
+## Revised implementation decision
+
+Use the classic TensorFlow Lite Interpreter-compatible runtime as the first candidate for a CPU-only port, rather than LiteRT 2.x CompiledModel. This is a candidate decision, not a validated dependency integration. Confirm artifact coordinates, minimum Android API, ABI/native packaging, and compatibility with this project's AGP 8.9.1 / Kotlin 2.1.0 before adding dependencies.
+
+The upstream OCR engine and helpers are Apache-2.0 source files and may be adapted subject to retaining required notices and marking modified files. This does not establish the license or redistribution rights for the model weights or character dictionary. Those remain blocked pending independent provenance and licensing evidence.
+
+No upstream OCR source has been copied into this branch yet. No runtime dependency has been added, and no build or device test has been performed.
