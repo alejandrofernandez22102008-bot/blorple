@@ -26,13 +26,20 @@ class PdfPageRenderer(private val cacheDirectory: File) {
                 val width = targetWidth.coerceIn(200, 3000)
                 val height = (page.height * scale).toInt().coerceIn(200, 4200)
                 val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                // PDFs are transparent by default. OCR needs dark text on white.
-                bitmap.eraseColor(Color.WHITE)
-                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                val out = File(cacheDirectory, "pdf_page_${System.nanoTime()}.png")
-                FileOutputStream(out).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                bitmap.recycle()
-                out.absolutePath
+                try {
+                    // PDFs are transparent by default. OCR needs dark text on white.
+                    bitmap.eraseColor(Color.WHITE)
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    val out = File(cacheDirectory, "pdf_page_${System.nanoTime()}.png")
+                    FileOutputStream(out).use {
+                        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) {
+                            "Unable to encode rendered PDF page"
+                        }
+                    }
+                    out.absolutePath
+                } finally {
+                    bitmap.recycle()
+                }
             } finally {
                 // Closed explicitly: these classes only implement AutoCloseable
                 // on recent Android versions.
