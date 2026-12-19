@@ -92,3 +92,38 @@ Before adding code or dependencies, verify:
 - whether the app's current minSdk and packaging settings support those artifacts.
 
 Until these are verified, retain ML Kit and do not claim PP-OCRv6 is operational.
+
+
+## Model-artifact audit update — independent PP-OCRv6 LiteRT publication
+
+An independent public artifact repository was located: `litert-community/PP-OCRv6-Small-LiteRT`, Hugging Face commit `ce3822e060428a902434ca0ee7322fbbeaf2180d`. Its model card declares Apache-2.0 and identifies the upstream base models as `PaddlePaddle/PP-OCRv6_small_det_safetensors` and `PaddlePaddle/PP-OCRv6_small_rec_safetensors`. Its provenance/evaluation records pin the upstream detector and recognizer revisions and describe conversion through LiteRT Torch. Treat this as a separate candidate artifact source; do not assume it is byte-identical to the ZIP hosted by OneBox.
+
+### Published tensor contract and SHA-256
+
+| File | Input FP32 NCHW | Output FP32 | SHA-256 |
+|---|---|---|---|
+| `ppocrv6_small_det_640_fp32.tflite` | [1,3,640,640] | [1,1,640,640] | `ec9430b6e592ffb28e83b6bab539262a30d267d2475c136b193926ad83835768` |
+| `ppocrv6_small_rec_320_fp32.tflite` | [1,3,48,320] | [1,40,18710] | `569bae77214a57476106ae66996f4ba4ef3ac66f81d150966c44e31a8fb0ae36` |
+| `ppocrv6_small_rec_640_fp32.tflite` | [1,3,48,640] | [1,80,18710] | `904c9a589763123d8a4c01d205c78669cfe3723b2a23b2221bdeb26fccc66a5d` |
+| `ppocrv6_small_rec_960_fp32.tflite` | [1,3,48,960] | [1,120,18710] | `cc72f0f41729e0e5d66194ff657d25cdd10646a2066a780e01b13357135e553e` |
+| `characters.json` | — | 18,710-token CTC vocabulary | `9c89db8aa95ad30c83ee305d53d366c6bba3f85ff2eab0375ef345fd50b0674a` |
+
+The published model sizes are 12,380,664 bytes for the detector and 21,477,068 / 21,477,068 / 21,476,976 bytes for the three recognizers; the dictionary is about 169 KB. Outputs are already probabilities. The dictionary's blank token is index 0 and its final token is a space.
+
+### Compatibility and quality caveats
+
+- The independent Android example uses LiteRT 2.2.0 CompiledModel and validates explicit FP32 GPU execution on one Samsung S26 configuration. This does not validate the Redmi A3x or AURA's intended CPU-only Android runtime.
+- Its CPU parity/evaluation includes host CPU tests; do not interpret that as a completed Android CPU device test.
+- The OneBox FOSS variant at the audited commit uses classic Interpreter 1.4.x, not CompiledModel 2.2.0. Compatibility of these exact published files with Interpreter 1.4.x remains untested.
+- The independent publication reports synthetic-fixture parity, but explicitly says the source task-quality acceptance gate was not met and that the fixtures are not a broad real-world accuracy benchmark.
+- Its preprocessing contract includes an exact uint8 bilinear resize implementation. It reports that ordinary OpenCV resize differs by a pixel value on tested crops. OneBox's inspected engine uses OpenCV resize; do not assume the two pipelines are numerically interchangeable.
+- OneBox's hosted ZIP URL is documented in source, but no extracted-file hash comparison has been performed against the independent repository. The ZIP's identity, exact contents, and redistribution terms therefore remain unverified.
+
+### Gate status
+
+The independent repository provides a plausible, separately licensed source with pinned digests and tensor metadata. It is now the preferred candidate for artifact-level verification, but it does **not** close AURA's integration gate. Before activation, verify the actual downloaded bytes against these hashes, review the complete upstream provenance and notices, confirm runtime/operator compatibility for the chosen CPU interpreter, and run the project's own OCR tests. Keep ML Kit enabled and model import disabled until then.
+
+References:
+- https://huggingface.co/litert-community/PP-OCRv6-Small-LiteRT
+- https://huggingface.co/litert-community/PP-OCRv6-Small-LiteRT/commit/ce3822e060428a902434ca0ee7322fbbeaf2180d
+- https://huggingface.co/litert-community/PP-OCRv6-Small-LiteRT/blob/main/INTEGRATION.md
