@@ -53,10 +53,10 @@ jobs:
           print("PASS characters.json: 18,710 entries")
           PY
 
-      - name: Set up Python 3.12
+      - name: Set up Python 3.10
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.10"
 
       - name: Install pinned CPU verification dependencies
         working-directory: ${{ runner.temp }}/ppocrv6
