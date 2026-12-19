@@ -43,6 +43,25 @@ jobs:
 
           gradle = Path("android/app/build.gradle.kts")
           text = gradle.read_text()
+          legacy = """    kotlinOptions {
+                  jvmTarget = JavaVersion.VERSION_1_8.toString()
+              }
+          """
+          if text.count("jvmTarget = JavaVersion.VERSION_1_8.toString()") != 1:
+              raise SystemExit("Could not identify legacy Kotlin JVM target setting")
+          text = text.replace(
+              legacy,
+              ""
+          )
+          android_end = "\n}\n\n// Debug and profile builds"
+          if text.count(android_end) != 1:
+              raise SystemExit("Could not identify Android DSL insertion point")
+          text = text.replace(
+              android_end,
+              "\n}\n\nkotlin {\n    compilerOptions {\n"
+              + "        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)\n"
+              + "    }\n}\n\n// Debug and profile builds"
+          )
           anchor = 'implementation("com.google.mlkit:language-id:17.0.6")'
           if text.count(anchor) != 1:
               raise SystemExit("Could not identify the Android dependency insertion point")
