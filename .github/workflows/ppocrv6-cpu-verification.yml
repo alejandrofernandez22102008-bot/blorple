@@ -2,6 +2,8 @@ name: PP-OCRv6 artifact and CPU verification
 
 on:
   workflow_dispatch:
+  push:
+    branches: [aura/ocr-v2-integration]
 
 permissions:
   contents: read
