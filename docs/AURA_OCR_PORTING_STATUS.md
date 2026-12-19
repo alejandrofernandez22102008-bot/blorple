@@ -64,3 +64,31 @@ Use the classic TensorFlow Lite Interpreter-compatible runtime as the first cand
 The upstream OCR engine and helpers are Apache-2.0 source files and may be adapted subject to retaining required notices and marking modified files. This does not establish the license or redistribution rights for the model weights or character dictionary. Those remain blocked pending independent provenance and licensing evidence.
 
 No upstream OCR source has been copied into this branch yet. No runtime dependency has been added, and no build or device test has been performed.
+
+
+## Implementation-source verification correction
+
+The upstream files were fetched directly at commit `e86d2fea4557023ff9b96745dfa235762711d3a5`. The exact FOSS source set is:
+
+- `feature/on-device-ocr/src/foss/java/com/wanbaohe/ocr/data/PpOcrV6Engine.kt`
+- `feature/on-device-ocr/src/main/java/com/wanbaohe/ocr/data/DetectionDecoder.kt`
+- `feature/on-device-ocr/src/main/java/com/wanbaohe/ocr/data/TextLineCropper.kt`
+- `feature/on-device-ocr/src/main/java/com/wanbaohe/ocr/domain/PpOcrSpec.kt`
+- `feature/on-device-ocr/src/main/java/com/wanbaohe/ocr/data/OcrModelStore.kt`
+
+The inspected FOSS engine explicitly imports `org.tensorflow.lite.Interpreter` and `org.tensorflow.lite.gpu.GpuDelegate`; its module declares classic LiteRT 1.4.2 and OpenCV 5.1.0. Its model holder uses direct ByteBuffers for fixed tensor I/O. The engine attempts a GPU delegate before CPU fallback. AURA must deliberately omit the GPU delegate and use CPU-only execution.
+
+The upstream README contains a broader statement that PP-OCRv6 uses ONNX Runtime + OpenCV. That conflicts with the inspected FOSS source and its FOSS dependency declarations. Therefore, do not generalize the README statement to this FOSS variant: the audited FOSS implementation is the classic TensorFlow Lite Interpreter path. Other build flavors may use a different runtime.
+
+The upstream `OcrModelStore` is unsuitable as-is: it accepts a nullable checksum from remote configuration, allows a configurable URL/pack ID, and follows HTTP redirects. AURA will not port those trust decisions. The upstream engine is also more complex than the first AURA milestone; port only after extracting a minimal CPU-only path and validating tensor shapes against the actual licensed model artifacts.
+
+## Next technical gate
+
+Before adding code or dependencies, verify:
+- the actual TFLite model files and their tensor input/output shapes;
+- model and dictionary redistribution licenses and provenance;
+- pinned SHA-256 values from a trusted source;
+- the exact Maven coordinates and transitive native ABIs for LiteRT classic 1.4.2 and OpenCV 5.1.0;
+- whether the app's current minSdk and packaging settings support those artifacts.
+
+Until these are verified, retain ML Kit and do not claim PP-OCRv6 is operational.
