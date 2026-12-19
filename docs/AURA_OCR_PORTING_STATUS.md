@@ -171,3 +171,8 @@ This workflow is a reproducible **host CPU/artifact gate**, not an Android build
 Commit: `ab4f0bbcabb86a68dbfb8b1567800a8762887c1f`.
 
 Next gate after the workflow passes: build a minimal Android CPU-only CompiledModel probe against the actual AURA Gradle/AGP/Kotlin toolchain, then test on a physical Android device. Do not infer device performance from the host CPU run.
+
+
+### Workflow trigger status
+
+The verification workflow now supports both manual dispatch and pushes to `aura/ocr-v2-integration`. GitHub currently reports no workflow runs for the latest commit, so the artifact download, SHA-256 checks and host CPU inference remain **not executed**. No Android/device test has been run.
