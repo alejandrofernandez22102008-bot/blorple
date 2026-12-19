@@ -48,7 +48,7 @@ jobs:
               raise SystemExit("Could not identify the Android dependency insertion point")
           text = text.replace(
               anchor,
-              anchor + '\\n    // CI-only compatibility probe; not retained in the repository.\\n'
+              anchor + '\n    // CI-only compatibility probe; not retained in the repository.\n'
               + '    implementation("com.google.ai.edge.litert:litert:2.2.0")'
           )
           gradle.write_text(text)
